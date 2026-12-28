@@ -1,7 +1,4 @@
 import type { GameDefinition } from "../shared/src";
+import { coastalRush } from "./coastal-rush";
 
-/**
- * Add each independently developed game here.
- * Keep engine imports inside the corresponding game adapter, never in the shell.
- */
-export const gameDefinitions: readonly GameDefinition[] = [];
+export const gameDefinitions: readonly GameDefinition[] = [coastalRush];
