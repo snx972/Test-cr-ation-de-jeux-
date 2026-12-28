@@ -1,5 +1,5 @@
 import { GameRegistry } from "../../../shared/src";
-import type { GameContext } from "../../../shared/src";
+import type { GameContext, GameSession } from "../../../shared/src";
 import { gameDefinitions } from "../../../games/catalog";
 
 import "./styles.css";
@@ -15,6 +15,14 @@ const context: GameContext = {
   reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   locale: navigator.language || "fr-FR",
 };
+
+let activeSession: GameSession | null = null;
+
+window.addEventListener("game-exit", () => {
+  activeSession?.dispose();
+  activeSession = null;
+  render();
+});
 
 function render(): void {
   const games = registry.list();
@@ -35,7 +43,7 @@ function render(): void {
           ? '<div class="empty-state"><div class="empty-icon" aria-hidden="true">＋</div><h3>Le studio est prêt</h3><p>Le premier jeu apparaîtra ici dès qu’il sera ajouté au catalogue.</p></div>'
           : `<div class="game-grid">${games.map(({ manifest }) => `
               <article class="game-card">
-                <p class="eyebrow">${manifest.orientation.toUpperCase()}</p>
+                <p class="eyebrow">${manifest.orientation.toUpperCase()} · ${manifest.supportsOffline ? "HORS LIGNE" : "EN LIGNE"}</p>
                 <h3>${escapeHtml(manifest.title)}</h3>
                 <p class="muted">Version ${escapeHtml(manifest.version)} · ${manifest.minPlayers}–${manifest.maxPlayers} joueur(s)</p>
                 <button type="button" data-game="${escapeHtml(manifest.id)}">Jouer</button>
@@ -48,9 +56,12 @@ function render(): void {
     button.addEventListener("click", () => {
       const game = registry.get(button.dataset.game ?? "");
       if (!game) return;
-      void game.createSession(app, context).catch((error: unknown) => {
+      button.disabled = true;
+      void game.createSession(app, context).then((session) => {
+        activeSession = session;
+      }).catch((error: unknown) => {
         console.error("Impossible de démarrer le jeu.", error);
-        renderError("Ce jeu n'a pas pu démarrer.");
+        renderError("Ce jeu n'a pas pu démarrer. Vérifie que ton appareil prend en charge WebGL.");
       });
     });
   });
