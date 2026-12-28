@@ -32,6 +32,7 @@ Les plages de versions installables sont déclarées dans `package.json`. Le loc
 - `GameRegistry` : contrôle l'identifiant, les métadonnées, l'orientation, les joueurs, le point d'entrée et les doublons.
 - `LocalSaveStore` : stockage local navigateur avec clés isolées par jeu/emplacement et validation du schéma, du timestamp et du payload.
 - `KeyboardInputProvider` : actions normalisées, transitions d'appui/relâchement, gestion du focus et libération des écouteurs.
+- `TouchInputProvider` : commandes tactiles multi-contact, annulation de pointeur et libération de capture.
 - Contrats de cycle de vie, contexte de plateforme, entrées normalisées et migrations.
 - Shell responsive qui affiche les jeux enregistrés dans `games/catalog.ts`.
 
