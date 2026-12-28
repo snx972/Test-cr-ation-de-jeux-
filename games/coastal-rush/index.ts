@@ -171,7 +171,7 @@ class CoastalRushSession implements GameSession {
       const center = this.roadCenter(z);
       const nextZ = z - 0.1;
       const tangent = this.roadCenter(nextZ) - center;
-      const normal = new THREE.Vector2(-tangent, 0.1).normalize().x;
+      const normal = 1 / Math.sqrt(1 + tangent * tangent);
       const half = ROAD_WIDTH / 2;
       roadVertices.push(center - normal * half, 0, z, center + normal * half, 0, z);
       shoulderVertices.push(center - normal * (half + 1.5), -0.02, z, center - normal * half, -0.02, z);
@@ -269,7 +269,13 @@ class CoastalRushSession implements GameSession {
     if (this.disposed) return;
     this.animationFrame = requestAnimationFrame(this.animate);
     const delta = Math.min(this.clock.getDelta(), 0.05);
-    if (!this.paused) this.update(delta);
+    if (!this.paused) {
+      this.update(delta);
+    } else {
+      const keyboard = this.keyboard.read();
+      const touch = this.touch.read();
+      if (keyboard.justPressed.has("pause") || touch.justPressed.has("pause")) this.resume();
+    }
     this.renderer.render(this.scene, this.camera);
   };
 
