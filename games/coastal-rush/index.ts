@@ -222,7 +222,7 @@ class CoastalRushSession implements GameSession {
 
     this.buildCar();
     this.scene.add(this.car);
-    this.car.position.set(this.roadCenter(0), 0.2, 0);
+    this.car.position.set(this.roadCenter(0), 0, 0);
     this.camera.position.set(0, 7.4, 12.5);
     this.camera.lookAt(0, 1.1, -17);
   }
@@ -261,7 +261,7 @@ class CoastalRushSession implements GameSession {
   }
 
   private roadCenter(z: number): number {
-    return Math.sin(((z + 30) / ROAD_LENGTH) * Math.PI * 2) * 12 + Math.sin((z / ROAD_LENGTH) * Math.PI * 4) * 3.2;
+    return Math.sin((z / ROAD_LENGTH) * Math.PI * 2) * 12 + Math.sin((z / ROAD_LENGTH) * Math.PI * 4) * 3.2;
   }
 
   private animate = (): void => {
@@ -325,7 +325,7 @@ class CoastalRushSession implements GameSession {
     const cameraTargetX = this.car.position.x * 0.45;
     this.camera.position.x += (cameraTargetX - this.camera.position.x) * Math.min(1, delta * 2.2);
     this.camera.lookAt(this.car.position.x * 0.55, 1.0, -17);
-    this.car.position.y = 0.2 + Math.sin(this.distance * 0.08) * 0.025;
+    this.car.position.y = Math.sin(this.distance * 0.08) * 0.025;
 
     this.ui.speed.textContent = Math.round(this.speed).toString();
     this.ui.distance.textContent = Math.floor(this.distance).toString();
