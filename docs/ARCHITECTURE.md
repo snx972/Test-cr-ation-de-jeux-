@@ -29,7 +29,7 @@ Three.js est une dépendance d'exécution du dépôt, mais son import reste conf
 
 ## Coastal Rush
 
-Le premier jeu est un prototype de conduite arcade 3D en vue arrière. Le décor côtier et la voiture sont générés procéduralement, sans ressources distantes. Le jeu prend en charge les commandes AZERTY/QWERTY, les commandes tactiles multi-contact, la pause et le record local. Il est conçu pour le paysage et reste jouable hors ligne après chargement des dépendances de l'application.
+Le premier jeu est un prototype de conduite arcade 3D en vue arrière. Le décor côtier, la voiture du joueur et six véhicules de circulation sont générés procéduralement, sans ressources distantes. La circulation est cyclique et les collisions pénalisent la vitesse. Le jeu prend en charge les commandes AZERTY/QWERTY, les commandes tactiles multi-contact, la pause et le record local. Il est conçu pour le paysage et reste jouable hors ligne après chargement des dépendances de l'application.
 
 Voir `games/coastal-rush/README.md` pour la fiche détaillée et les limites de cette première tranche.
 
