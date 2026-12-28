@@ -19,3 +19,9 @@ Toujours appeler `dispose()` à la fin d'une session pour libérer les écouteur
 ## Cycle de vie
 
 Chaque jeu doit gérer pause, reprise et destruction de façon idempotente autant que possible. Une session ne doit pas conserver de boucle d'animation, écouteur ou ressource après `dispose()`.
+
+## Commandes tactiles
+
+Le shell partagé fournit aussi `TouchInputProvider`. Les contrôles d'un jeu peuvent porter un attribut `data-game-action` dont la valeur est une action autorisée (par exemple `move-left`, `primary` ou `pause`). Le fournisseur suit plusieurs contacts simultanés, les annulations de pointeur et libère la capture lors de la destruction.
+
+Associer le fournisseur au conteneur racine de la session, pas à `document`, afin de limiter les événements au jeu concerné. Prévoir des zones tactiles suffisamment grandes et empêcher les gestes de navigateur uniquement sur les contrôles du jeu.
