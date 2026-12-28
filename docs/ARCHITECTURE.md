@@ -9,6 +9,7 @@ Monorepo TypeScript pour plusieurs jeux mobiles indépendants. Android est prior
 - `apps/mobile-shell/` : bibliothèque et point d'entrée commun.
 - `shared/` : contrats et services génériques indépendants des moteurs.
 - `games/<game-id>/` : code, ressources, tests et documentation propres au jeu.
+- `games/catalog.ts` : registre central des définitions à afficher dans le shell.
 - `docs/` : décisions, architecture et procédures.
 
 Les jeux ne doivent pas importer les modules internes d'un autre jeu. Les échanges passent par les contrats publics de `shared/`.
@@ -28,10 +29,13 @@ Les plages de versions installables sont déclarées dans `package.json`. Le loc
 
 ## Services implémentés
 
-- `GameRegistry` : contrôle l'identifiant, les métadonnées, le nombre de joueurs et les doublons.
-- `LocalSaveStore` : stockage local navigateur avec clés isolées par jeu/emplacement et validation de l'enveloppe versionnée.
+- `GameRegistry` : contrôle l'identifiant, les métadonnées, l'orientation, les joueurs, le point d'entrée et les doublons.
+- `LocalSaveStore` : stockage local navigateur avec clés isolées par jeu/emplacement et validation du schéma, du timestamp et du payload.
+- `KeyboardInputProvider` : actions normalisées, transitions d'appui/relâchement, gestion du focus et libération des écouteurs.
 - Contrats de cycle de vie, contexte de plateforme, entrées normalisées et migrations.
-- Shell responsive qui affiche la bibliothèque et démarre les définitions de jeu enregistrées.
+- Shell responsive qui affiche les jeux enregistrés dans `games/catalog.ts`.
+
+Voir `docs/SHARED_SERVICES.md` pour les règles d'utilisation des services.
 
 ## Sécurité et confidentialité
 
@@ -45,7 +49,7 @@ Les plages de versions installables sont déclarées dans `package.json`. Le loc
 ## Validation
 
 1. Revue statique des signatures, imports, dépendances, types, stockage, sécurité et régressions.
-2. Tests ciblés et analyse statique.
+2. Tests ciblés du registre, des sauvegardes et des transitions d'entrée.
 3. Une seule compilation de validation, après revue satisfaisante.
 4. Essais Android sur appareil avant distribution.
 
