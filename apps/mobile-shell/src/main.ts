@@ -61,6 +61,7 @@ function render(): void {
         activeSession = session;
       }).catch((error: unknown) => {
         console.error("Impossible de démarrer le jeu.", error);
+        render();
         renderError("Ce jeu n'a pas pu démarrer. Vérifie que ton appareil prend en charge WebGL.");
       });
     });
