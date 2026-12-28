@@ -1,67 +1,52 @@
 # Architecture du studio de jeux mobiles
 
-## Objectif
+## Objectif et plateformes
 
-Héberger plusieurs jeux mobiles indépendants dans un dépôt unique, en partageant les services transversaux sans coupler les jeux entre eux.
+Monorepo TypeScript pour plusieurs jeux mobiles indépendants. Android est prioritaire ; iOS reste envisageable et Vite fournit un aperçu navigateur.
 
-## Cibles
+## Structure
 
-- Android en priorité.
-- iOS envisageable sans réécriture du cœur métier.
-- Exécution navigateur pour les tests rapides et les aperçus.
-- Jeux 2D et 3D : le choix du moteur se fait jeu par jeu.
+- `apps/mobile-shell/` : bibliothèque et point d'entrée commun.
+- `shared/` : contrats et services génériques indépendants des moteurs.
+- `games/<game-id>/` : code, ressources, tests et documentation propres au jeu.
+- `docs/` : décisions, architecture et procédures.
 
-## Architecture retenue
+Les jeux ne doivent pas importer les modules internes d'un autre jeu. Les échanges passent par les contrats publics de `shared/`.
 
-Monorepo TypeScript avec trois zones :
+## Technologies
 
-- `shared/` : contrats et services génériques réutilisables.
-- `games/<game-id>/` : code, ressources, règles et tests propres à chaque jeu.
-- `apps/mobile-shell/` : point d'entrée commun et intégration native Capacitor, lorsque le premier jeu sera prêt à être emballé.
+| Élément | Choix | Portée |
+|---|---|---|
+| Langage | TypeScript strict | Tout le socle |
+| Serveur / bundler | Vite 6.x | Shell web |
+| Vérification des types | TypeScript 5.x | Sans émission |
+| 2D | Phaser | À ajouter seulement dans le jeu concerné |
+| 3D | Three.js | À ajouter seulement dans le jeu concerné |
+| Mobile natif | Capacitor | Après cadrage du premier jeu |
 
-Les jeux ne doivent pas importer directement les modules internes d'un autre jeu. Les échanges passent par des contrats publics de `shared/`.
+Les plages de versions installables sont déclarées dans `package.json`. Le lockfile sera créé lors d'une installation contrôlée. Ne pas ajouter les moteurs 2D/3D au shell par défaut.
 
-## Moteurs
+## Services implémentés
 
-Ne pas imposer un moteur unique à tous les genres :
+- `GameRegistry` : contrôle l'identifiant, les métadonnées, le nombre de joueurs et les doublons.
+- `LocalSaveStore` : stockage local navigateur avec clés isolées par jeu/emplacement et validation de l'enveloppe versionnée.
+- Contrats de cycle de vie, contexte de plateforme, entrées normalisées et migrations.
+- Shell responsive qui affiche la bibliothèque et démarre les définitions de jeu enregistrées.
 
-- Phaser pour les jeux 2D qui en tirent parti.
-- Three.js pour les expériences 3D WebGL.
-- Les services mobiles, sauvegardes, paramètres et menus restent indépendants du moteur.
+## Sécurité et confidentialité
 
-Le moteur est choisi et justifié dans la fiche technique de chaque jeu. Éviter d'embarquer simultanément plusieurs moteurs dans une même application si le jeu n'en a pas besoin.
+- Aucun secret, jeton ou identifiant privé dans le client.
+- Aucune synchronisation distante, télémétrie ou collecte de données implicite.
+- Le stockage local peut être indisponible, saturé ou corrompu : chaque appel doit pouvoir échouer et une sauvegarde invalide ne doit pas être écrasée silencieusement.
+- Les métadonnées injectées dans le DOM doivent être échappées ; les textes d'erreur passent par `textContent`.
+- Les permissions natives seront demandées au cas par cas et documentées.
+- Aucun service cloud payant sans accord explicite.
 
-## Services communs prévus
+## Validation
 
-1. Contrats de cycle de vie et métadonnées des jeux.
-2. Gestion des paramètres et préférences.
-3. Sauvegardes versionnées, avec migrations explicites.
-4. Audio et gestion du focus/silence.
-5. Navigation, pause, reprise et sortie.
-6. Commandes tactiles configurables et prise en charge manette/clavier si utile.
-7. Accessibilité : tailles, contrastes, réduction des animations.
-8. Localisation.
-9. Mesure locale des performances et journalisation sans données personnelles.
-10. Adaptateurs de stockage, réseau et capacités natives.
+1. Revue statique des signatures, imports, dépendances, types, stockage, sécurité et régressions.
+2. Tests ciblés et analyse statique.
+3. Une seule compilation de validation, après revue satisfaisante.
+4. Essais Android sur appareil avant distribution.
 
-## Principes de séparation
-
-- Un jeu doit pouvoir être développé et testé isolément.
-- Les services partagés exposent des interfaces stables.
-- Toute dépendance native est derrière un adaptateur.
-- Aucune donnée personnelle ou clé secrète ne doit être intégrée au client.
-- Aucun service cloud payant ne sera ajouté sans validation explicite.
-- Les jeux solo doivent rester jouables hors ligne si leur conception le permet.
-
-## Cycle d'intégration
-
-1. Décrire le jeu et ses exigences.
-2. Choisir le moteur et les capacités natives nécessaires.
-3. Créer son dossier depuis le modèle documenté.
-4. Développer et tester le jeu isolément.
-5. Effectuer une revue statique des dépendances, imports, types, sécurité et régressions.
-6. Exécuter les tests/analyzes ciblés.
-7. Effectuer une seule validation de build lorsque la revue est satisfaisante.
-8. Préparer l'intégration Android et les essais sur appareil.
-
-Aucun workflow GitHub Actions n'est ajouté par défaut : les validations locales sont privilégiées afin de préserver les minutes CI.
+Aucun workflow GitHub Actions n'est ajouté par défaut afin de préserver les minutes CI.
