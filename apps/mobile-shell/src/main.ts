@@ -1,5 +1,6 @@
-import { GameRegistry, LocalSaveStore } from "../../../shared/src";
+import { GameRegistry } from "../../../shared/src";
 import type { GameContext } from "../../../shared/src";
+import { gameDefinitions } from "../../../games/catalog";
 
 import "./styles.css";
 
@@ -7,7 +8,8 @@ const app = document.querySelector<HTMLDivElement>("#app");
 if (!app) throw new Error("Point de montage #app introuvable.");
 
 const registry = new GameRegistry();
-const saveStore = new LocalSaveStore();
+for (const definition of gameDefinitions) registry.register(definition);
+
 const context: GameContext = {
   platform: "web",
   reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
@@ -30,7 +32,7 @@ function render(): void {
       <section class="library" aria-labelledby="library-title">
         <div class="section-heading"><h2 id="library-title">Mes jeux</h2><span class="count">${games.length}</span></div>
         ${games.length === 0
-          ? '<div class="empty-state"><div class="empty-icon" aria-hidden="true">＋</div><h3>Le studio est prêt</h3><p>Le premier jeu apparaîtra ici dès qu’il sera ajouté au dépôt.</p></div>'
+          ? '<div class="empty-state"><div class="empty-icon" aria-hidden="true">＋</div><h3>Le studio est prêt</h3><p>Le premier jeu apparaîtra ici dès qu’il sera ajouté au catalogue.</p></div>'
           : `<div class="game-grid">${games.map(({ manifest }) => `
               <article class="game-card">
                 <p class="eyebrow">${manifest.orientation.toUpperCase()}</p>
@@ -52,8 +54,6 @@ function render(): void {
       });
     });
   });
-  // Keep the adapter initialized only when storage is actually requested.
-  void saveStore;
 }
 
 function renderError(message: string): void {
