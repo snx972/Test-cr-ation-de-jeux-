@@ -90,6 +90,7 @@ class CoastalRushSession implements GameSession {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.writeBest();
     cancelAnimationFrame(this.animationFrame);
     this.resizeObserver.disconnect();
     this.keyboard.dispose();
@@ -328,10 +329,11 @@ class CoastalRushSession implements GameSession {
 
     this.ui.speed.textContent = Math.round(this.speed).toString();
     this.ui.distance.textContent = Math.floor(this.distance).toString();
-    if (this.distance > this.bestDistance) {
-      this.bestDistance = this.distance;
-      this.ui.best.textContent = Math.floor(this.bestDistance).toString();
-      this.writeBest();
+    const wholeDistance = Math.floor(this.distance);
+    if (wholeDistance > this.bestDistance) {
+      this.bestDistance = wholeDistance;
+      this.ui.best.textContent = wholeDistance.toString();
+      if (wholeDistance % 10 === 0) this.writeBest();
     }
   }
 
@@ -356,7 +358,7 @@ class CoastalRushSession implements GameSession {
   private readBest(): number {
     try {
       const value = Number(window.localStorage.getItem(`coastal-rush:${SAVE_KEY}`) ?? 0);
-      return Number.isFinite(value) && value >= 0 ? value : 0;
+      return Number.isFinite(value) && value >= 0 ? Math.floor(value) : 0;
     } catch {
       return 0;
     }
