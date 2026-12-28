@@ -18,4 +18,6 @@ export type {
   SaveStore,
 } from "./contracts/storage";
 
+export { GameRegistry } from "./services/game-registry";
+export { LocalSaveStore } from "./services/local-save-store";
 export { KeyboardInputProvider } from "./services/keyboard-input-provider";
