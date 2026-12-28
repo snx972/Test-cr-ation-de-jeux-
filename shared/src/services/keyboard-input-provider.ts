@@ -17,13 +17,9 @@ const DEFAULT_KEYS: Readonly<Record<string, GameAction>> = {
   KeyP: "pause",
 };
 
-/**
- * Keyboard adapter for browser previews and desktop playtesting.
- * It tracks transitions between read() calls and releases held actions
- * when the page loses focus or the adapter is disposed.
- */
+/** Browser keyboard adapter with normalized actions and transition snapshots. */
 export class KeyboardInputProvider implements InputProvider {
-  private readonly held = new Set<GameAction>();
+  private readonly heldKeys = new Map<string, GameAction>();
   private readonly pressed = new Set<GameAction>();
   private readonly released = new Set<GameAction>();
   private disposed = false;
@@ -41,7 +37,7 @@ export class KeyboardInputProvider implements InputProvider {
   read(): InputSnapshot {
     this.assertActive();
     const snapshot: InputSnapshot = {
-      pressed: new Set(this.held),
+      pressed: new Set(this.heldKeys.values()),
       justPressed: new Set(this.pressed),
       justReleased: new Set(this.released),
     };
@@ -64,17 +60,23 @@ export class KeyboardInputProvider implements InputProvider {
     const action = this.keyMap[event.code];
     if (!action) return;
     event.preventDefault();
-    if (event.repeat || this.held.has(action)) return;
-    this.held.add(action);
-    this.pressed.add(action);
-    this.released.delete(action);
+    if (event.repeat || this.heldKeys.has(event.code)) return;
+    const wasHeld = this.isActionHeld(action);
+    this.heldKeys.set(event.code, action);
+    if (!wasHeld) {
+      this.pressed.add(action);
+      this.released.delete(action);
+    }
   };
 
   private readonly onKeyUp = (event: KeyboardEvent): void => {
-    const action = this.keyMap[event.code];
-    if (!action || !this.held.delete(action)) return;
-    this.released.add(action);
-    this.pressed.delete(action);
+    const action = this.heldKeys.get(event.code);
+    if (!action) return;
+    this.heldKeys.delete(event.code);
+    if (!this.isActionHeld(action)) {
+      this.released.add(action);
+      this.pressed.delete(action);
+    }
   };
 
   private readonly onVisibilityChange = (): void => {
@@ -82,10 +84,14 @@ export class KeyboardInputProvider implements InputProvider {
   };
 
   private readonly releaseAll = (): void => {
-    for (const action of this.held) this.released.add(action);
-    this.held.clear();
+    for (const action of new Set(this.heldKeys.values())) this.released.add(action);
+    this.heldKeys.clear();
     this.pressed.clear();
   };
+
+  private isActionHeld(action: GameAction): boolean {
+    return [...this.heldKeys.values()].includes(action);
+  }
 
   private assertActive(): void {
     if (this.disposed) throw new Error("Le fournisseur d'entrées est déjà libéré.");
