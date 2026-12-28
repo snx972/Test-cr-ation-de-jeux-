@@ -1,0 +1,27 @@
+.coastal-root { position: fixed; inset: 0; z-index: 20; background: #102b3b; overflow: hidden; }
+.cr-game { position: relative; width: 100%; height: 100%; min-height: 320px; overflow: hidden; color: #fff; font-family: Inter, ui-sans-serif, system-ui, sans-serif; background: #8bc7d7; }
+.cr-canvas { position: absolute; inset: 0; }
+.cr-canvas canvas { display: block; width: 100%; height: 100%; }
+.cr-topbar { position: absolute; top: max(14px, env(safe-area-inset-top)); left: max(16px, env(safe-area-inset-left)); right: max(16px, env(safe-area-inset-right)); display: flex; align-items: center; justify-content: space-between; pointer-events: none; }
+.cr-icon-button { width: 44px; height: 44px; border: 1px solid #ffffff55; border-radius: 15px; color: white; background: #102b3bcc; font-size: 1.45rem; pointer-events: auto; backdrop-filter: blur(12px); }
+.cr-brand { display: flex; flex-direction: column; align-items: center; line-height: .9; letter-spacing: .22em; text-shadow: 0 2px 12px #16394e; }
+.cr-brand span { font-size: .65rem; font-weight: 800; }
+.cr-brand strong { font-size: 1.3rem; letter-spacing: .12em; }
+.cr-hud { position: absolute; top: max(74px, calc(env(safe-area-inset-top) + 64px)); left: 16px; display: flex; gap: 9px; }
+.cr-hud > div { min-width: 82px; padding: 9px 11px; border: 1px solid #ffffff55; border-radius: 13px; background: #102b3bcc; backdrop-filter: blur(12px); }
+.cr-hud span { display: block; margin-bottom: 4px; color: #b7d3dd; font-size: .55rem; font-weight: 800; letter-spacing: .12em; }
+.cr-hud strong { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.cr-hud small { color: #b7d3dd; font-size: .62rem; }
+.cr-message { position: absolute; top: 43%; left: 50%; max-width: 90%; padding: 13px 20px; border: 1px solid #ffffff70; border-radius: 14px; background: #102b3be8; font-size: .9rem; font-weight: 900; letter-spacing: .1em; text-align: center; opacity: 0; transform: translate(-50%, -50%) scale(.96); transition: opacity .16s ease, transform .16s ease; pointer-events: none; }
+.cr-message.is-visible { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+.cr-controls { position: absolute; right: max(20px, env(safe-area-inset-right)); bottom: max(22px, env(safe-area-inset-bottom)); left: max(20px, env(safe-area-inset-left)); display: flex; align-items: end; justify-content: space-between; pointer-events: none; }
+.cr-controls button { min-width: 66px; min-height: 62px; border: 1px solid #ffffff75; border-radius: 18px; color: white; background: #102b3bc9; font-weight: 900; touch-action: none; user-select: none; pointer-events: auto; backdrop-filter: blur(12px); }
+.cr-steering, .cr-pedals { display: flex; gap: 10px; }
+.cr-steering button { width: 68px; font-size: 2rem; }
+.cr-pedals button { min-width: 76px; padding: 0 13px; font-size: .64rem; letter-spacing: .06em; }
+.cr-pedals button[data-game-action="primary"] { min-width: 112px; background: #e85c40e8; }
+.cr-controls button:active { transform: translateY(2px); background: #e85c40; }
+.cr-hint { position: absolute; bottom: max(8px, env(safe-area-inset-bottom)); left: 50%; width: max-content; max-width: 90%; color: #ffffffbd; font-size: .65rem; text-align: center; transform: translateX(-50%); text-shadow: 0 1px 5px #102b3b; }
+@media (max-width: 620px) { .cr-hud { gap: 5px; left: 9px; } .cr-hud > div { min-width: 68px; padding: 7px 8px; } .cr-hud strong { font-size: .98rem; } .cr-hint { display: none; } .cr-controls { bottom: max(18px, env(safe-area-inset-bottom)); } .cr-controls button { min-height: 58px; } }
+@media (orientation: portrait) { .cr-game::after { content: "Tourne ton téléphone pour profiter de la course"; position: absolute; inset: 0; display: grid; place-items: center; padding: 25px; color: white; background: #102b3beF; font-size: 1.15rem; font-weight: 800; text-align: center; z-index: 4; } }
+@media (prefers-reduced-motion: reduce) { .cr-message { transition: none; } }
