@@ -32,6 +32,7 @@ class CoastalRushSession implements GameSession {
   };
   private readonly ui: { speed: HTMLElement; distance: HTMLElement; best: HTMLElement; message: HTMLElement };
   private readonly wheels: THREE.Mesh[] = [];
+  private readonly traffic: Array<{ group: THREE.Group; hit: boolean }> = [];
   private animationFrame = 0;
   private disposed = false;
   private paused = false;
@@ -42,6 +43,7 @@ class CoastalRushSession implements GameSession {
   private lateralOffset = 0;
   private worldOffset = 0;
   private crashTimer = 0;
+  private impactTimer = 0;
 
   constructor(root: HTMLElement, context: GameContext) {
     this.root = root;
@@ -227,11 +229,48 @@ class CoastalRushSession implements GameSession {
       rockIndex += 1;
     }
 
+    this.buildTraffic();
     this.buildCar();
     this.scene.add(this.car);
     this.car.position.set(this.roadCenter(0), 0, 0);
     this.camera.position.set(0, 7.4, 12.5);
     this.camera.lookAt(0, 1.1, -17);
+  }
+
+  private buildTraffic(): void {
+    const bodyGeometry = new THREE.BoxGeometry(1.9, 0.58, 3.6);
+    const cabinGeometry = new THREE.BoxGeometry(1.45, 0.66, 1.65);
+    const bodyMaterials = [
+      new THREE.MeshPhysicalMaterial({ color: "#e7b64f", metalness: 0.35, roughness: 0.34, clearcoat: 0.7 }),
+      new THREE.MeshPhysicalMaterial({ color: "#4b8da4", metalness: 0.42, roughness: 0.3, clearcoat: 0.7 }),
+      new THREE.MeshPhysicalMaterial({ color: "#e8e4d8", metalness: 0.25, roughness: 0.38, clearcoat: 0.6 }),
+    ];
+    const cabinMaterial = new THREE.MeshPhysicalMaterial({ color: "#203746", metalness: 0.2, roughness: 0.2 });
+    const wheelGeometry = new THREE.CylinderGeometry(0.34, 0.34, 0.22, 14);
+    const wheelMaterial = new THREE.MeshStandardMaterial({ color: "#14191d", roughness: 0.95 });
+
+    for (let i = 0; i < 6; i += 1) {
+      const z = -48 - i * 36;
+      const lane = [-3.1, 0, 3.1][i % 3];
+      const group = new THREE.Group();
+      const body = new THREE.Mesh(bodyGeometry, bodyMaterials[i % bodyMaterials.length]);
+      body.position.y = 0.72;
+      group.add(body);
+      const cabin = new THREE.Mesh(cabinGeometry, cabinMaterial);
+      cabin.position.set(0, 1.31, -0.12);
+      group.add(cabin);
+      for (const x of [-0.98, 0.98]) {
+        for (const wheelZ of [-1.12, 1.12]) {
+          const wheel = new THREE.Mesh(wheelGeometry, wheelMaterial);
+          wheel.rotation.z = Math.PI / 2;
+          wheel.position.set(x, 0.42, wheelZ);
+          group.add(wheel);
+        }
+      }
+      group.position.set(this.roadCenter(z) + lane, 0, z);
+      this.world.add(group);
+      this.traffic.push({ group, hit: false });
+    }
   }
 
   private buildCar(): void {
@@ -318,7 +357,19 @@ class CoastalRushSession implements GameSession {
     this.car.rotation.y = -this.steer * 0.08;
     this.wheels.forEach((wheel) => { wheel.rotation.x -= travel * 0.6; });
 
+    for (const vehicle of this.traffic) {
+      const relativeZ = vehicle.group.position.z + this.worldOffset;
+      if (relativeZ > 5) vehicle.hit = false;
+      if (!vehicle.hit && Math.abs(relativeZ) < 2.8 &&
+          Math.abs(vehicle.group.position.x - this.car.position.x) < 2.05) {
+        vehicle.hit = true;
+        this.speed = Math.max(8, this.speed * 0.42);
+        this.impactTimer = 1.1;
+      }
+    }
+
     const offRoad = Math.abs(this.lateralOffset) > ROAD_WIDTH * 0.43;
+    this.impactTimer = Math.max(0, this.impactTimer - delta);
     if (offRoad) {
       this.speed = Math.max(12, this.speed - delta * 22);
       this.crashTimer = Math.min(1, this.crashTimer + delta);
@@ -326,7 +377,12 @@ class CoastalRushSession implements GameSession {
       this.ui.message.classList.add("is-visible");
     } else {
       this.crashTimer = Math.max(0, this.crashTimer - delta * 2);
-      if (this.crashTimer === 0) this.ui.message.classList.remove("is-visible");
+      if (this.impactTimer > 0) {
+        this.ui.message.textContent = "IMPACT — ATTENTION AU TRAFIC";
+        this.ui.message.classList.add("is-visible");
+      } else if (this.crashTimer === 0) {
+        this.ui.message.classList.remove("is-visible");
+      }
     }
 
     const cameraTargetX = this.car.position.x * 0.45;
