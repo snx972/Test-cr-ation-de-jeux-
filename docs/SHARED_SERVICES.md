@@ -12,7 +12,7 @@ L'adaptateur actuel est local à l'appareil et au navigateur. Il ne synchronise 
 
 ## Entrées
 
-Le contrat `InputProvider` expose les actions normalisées `pressed`, `justPressed` et `justReleased`. Le fournisseur clavier sert aux aperçus navigateur et aux essais sur ordinateur. Les jeux mobiles devront brancher des contrôles tactiles ou manette via des adaptateurs dédiés, sans dépendre directement du clavier.
+Le contrat `InputProvider` expose les actions normalisées `pressed`, `justPressed` et `justReleased`. Le fournisseur clavier sert aux aperçus navigateur et aux essais sur ordinateur. Utiliser `TouchInputProvider` pour les contrôles tactiles ; les manettes et contrôleurs natifs auront leurs propres adaptateurs, sans dépendre directement du clavier.
 
 Toujours appeler `dispose()` à la fin d'une session pour libérer les écouteurs et ressources. Le fournisseur clavier libère également les touches maintenues quand la fenêtre perd le focus ou devient masquée.
 
