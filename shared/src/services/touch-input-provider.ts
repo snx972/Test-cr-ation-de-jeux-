@@ -10,12 +10,14 @@ const GAME_ACTIONS = new Set<GameAction>([
   "pause",
 ]);
 
-/**
- * Pointer/touch adapter for controls rendered inside a game's root element.
- * Add data-game-action="<action>" to each interactive control.
- */
+interface ActivePointer {
+  readonly action: GameAction;
+  readonly control: HTMLElement;
+}
+
+/** Pointer/touch adapter for controls rendered inside a game's root element. */
 export class TouchInputProvider implements InputProvider {
-  private readonly pointers = new Map<number, GameAction>();
+  private readonly pointers = new Map<number, ActivePointer>();
   private readonly pressed = new Set<GameAction>();
   private readonly released = new Set<GameAction>();
   private disposed = false;
@@ -30,7 +32,7 @@ export class TouchInputProvider implements InputProvider {
   read(): InputSnapshot {
     this.assertActive();
     const snapshot: InputSnapshot = {
-      pressed: new Set(this.pointers.values()),
+      pressed: new Set([...this.pointers.values()].map(({ action }) => action)),
       justPressed: new Set(this.pressed),
       justReleased: new Set(this.released),
     };
@@ -60,7 +62,7 @@ export class TouchInputProvider implements InputProvider {
 
     event.preventDefault();
     const wasHeld = this.isActionHeld(action);
-    this.pointers.set(event.pointerId, action);
+    this.pointers.set(event.pointerId, { action, control });
     if (!wasHeld) {
       this.pressed.add(action);
       this.released.delete(action);
@@ -73,23 +75,32 @@ export class TouchInputProvider implements InputProvider {
   };
 
   private readonly onPointerEnd = (event: PointerEvent): void => {
-    const action = this.pointers.get(event.pointerId);
-    if (!action) return;
+    const pointer = this.pointers.get(event.pointerId);
+    if (!pointer) return;
     this.pointers.delete(event.pointerId);
-    if (!this.isActionHeld(action)) {
-      this.released.add(action);
-      this.pressed.delete(action);
+    if (!this.isActionHeld(pointer.action)) {
+      this.released.add(pointer.action);
+      this.pressed.delete(pointer.action);
     }
   };
 
   private releaseAll(): void {
-    for (const action of new Set(this.pointers.values())) this.released.add(action);
+    for (const [pointerId, pointer] of this.pointers) {
+      this.released.add(pointer.action);
+      try {
+        if (pointer.control.hasPointerCapture(pointerId)) {
+          pointer.control.releasePointerCapture(pointerId);
+        }
+      } catch {
+        // The browser may already have released capture during teardown.
+      }
+    }
     this.pointers.clear();
     this.pressed.clear();
   }
 
   private isActionHeld(action: GameAction): boolean {
-    return [...this.pointers.values()].includes(action);
+    return [...this.pointers.values()].some((pointer) => pointer.action === action);
   }
 
   private assertActive(): void {
