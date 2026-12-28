@@ -8,6 +8,8 @@ Ce dépôt héberge plusieurs jeux mobiles indépendants partageant un socle tec
 - Registre central des jeux avec validation des métadonnées et refus des identifiants en doublon.
 - Contrats TypeScript pour le cycle de vie, les entrées et les sauvegardes versionnées.
 - Adaptateur de sauvegarde locale navigateur avec validation de l'enveloppe JSON.
+- Entrées normalisées clavier et tactile multi-contact.
+- Catalogue central permettant d'ajouter les jeux sans modifier le shell.
 - Configuration TypeScript stricte.
 - Aucun moteur de jeu chargé globalement : chaque jeu choisit Phaser, Three.js ou une autre solution adaptée.
 
