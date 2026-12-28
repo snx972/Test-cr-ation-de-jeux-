@@ -7,10 +7,14 @@ function storageKey(gameId: string, slot: string): string {
   if (!GAME_ID_PATTERN.test(gameId)) {
     throw new Error("Identifiant de jeu invalide.");
   }
-  if (!slot.trim() || slot.length > 80) {
+  if (typeof slot !== "string" || !slot.trim() || slot.length > 80) {
     throw new Error("Emplacement de sauvegarde invalide.");
   }
   return `${KEY_PREFIX}${gameId}:${encodeURIComponent(slot)}`;
+}
+
+function isValidTimestamp(value: string): boolean {
+  return value.trim().length > 0 && Number.isFinite(Date.parse(value));
 }
 
 /** Browser-local save adapter. Access is lazy so importing it is SSR-safe. */
@@ -30,10 +34,11 @@ export class LocalSaveStore implements SaveStore {
       typeof parsed !== "object" ||
       parsed === null ||
       !("schemaVersion" in parsed) ||
-      !Number.isInteger(parsed.schemaVersion) ||
+      !Number.isSafeInteger(parsed.schemaVersion) ||
       (parsed.schemaVersion as number) < 1 ||
       !("updatedAt" in parsed) ||
       typeof parsed.updatedAt !== "string" ||
+      !isValidTimestamp(parsed.updatedAt) ||
       !("payload" in parsed)
     ) {
       throw new Error("Le format de sauvegarde est invalide.");
@@ -46,8 +51,14 @@ export class LocalSaveStore implements SaveStore {
     slot: string,
     save: SaveEnvelope<TPayload>,
   ): Promise<void> {
-    if (!Number.isInteger(save.schemaVersion) || save.schemaVersion < 1) {
-      throw new Error("Version de sauvegarde invalide.");
+    if (
+      !Number.isSafeInteger(save.schemaVersion) ||
+      save.schemaVersion < 1 ||
+      typeof save.updatedAt !== "string" ||
+      !isValidTimestamp(save.updatedAt) ||
+      save.payload === undefined
+    ) {
+      throw new Error("Enveloppe de sauvegarde invalide.");
     }
     const serialized = JSON.stringify(save);
     if (serialized === undefined) throw new Error("Sauvegarde non sérialisable.");
