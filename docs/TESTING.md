@@ -53,6 +53,10 @@ Aucun résultat de compilation ou de test n'est revendiqué à ce stade.
 - En mode portrait, le message d'orientation s'affiche ; en paysage, le HUD et les commandes restent accessibles.
 - Après plusieurs entrées/sorties, aucune boucle d'animation, écouteur ou ressource WebGL ne reste active.
 
+- Les six véhicules de circulation apparaissent sur la route ; les collisions réduisent la vitesse une seule fois par véhicule et par passage.
+- Après un tour complet de décor, la route, les marquages et les éléments côtiers reprennent sans saut visuel important.
+- Le jeu se met automatiquement en pause lorsque l’onglet ou l’application passe en arrière-plan.
+
 ## Ordre de validation
 
 1. Revue statique et correction des problèmes.
