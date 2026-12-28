@@ -33,7 +33,7 @@ class CoastalRushSession implements GameSession {
   private readonly touch: TouchInputProvider;
   private readonly clock = new THREE.Clock();
   private readonly root: HTMLElement;
-    private readonly resizeObserver: ResizeObserver;
+  private readonly resizeObserver: ResizeObserver;
   private readonly ui: { speed: HTMLElement; distance: HTMLElement; best: HTMLElement; message: HTMLElement };
   private readonly wheels: THREE.Mesh[] = [];
   private animationFrame = 0;
@@ -43,12 +43,13 @@ class CoastalRushSession implements GameSession {
   private distance = 0;
   private bestDistance = 0;
   private steer = 0;
+  private lateralOffset = 0;
   private worldOffset = 0;
   private crashTimer = 0;
 
   constructor(root: HTMLElement, context: GameContext) {
     this.root = root;
-        root.innerHTML = this.markup();
+    root.innerHTML = this.markup();
     root.classList.add("coastal-root");
     const canvasHost = root.querySelector<HTMLElement>(".cr-canvas");
     if (!canvasHost) throw new Error("Zone de rendu Coastal Rush introuvable.");
@@ -100,13 +101,17 @@ class CoastalRushSession implements GameSession {
     this.resizeObserver.disconnect();
     this.keyboard.dispose();
     this.touch.dispose();
+    const geometries = new Set<THREE.BufferGeometry>();
+    const materials = new Set<THREE.Material>();
     this.scene.traverse((object) => {
       if (object instanceof THREE.Mesh) {
-        object.geometry.dispose();
-        const materials = Array.isArray(object.material) ? object.material : [object.material];
-        materials.forEach((material) => material.dispose());
+        geometries.add(object.geometry);
+        const meshMaterials = Array.isArray(object.material) ? object.material : [object.material];
+        meshMaterials.forEach((material) => materials.add(material));
       }
     });
+    geometries.forEach((geometry) => geometry.dispose());
+    materials.forEach((material) => material.dispose());
     this.renderer.dispose();
     this.renderer.domElement.remove();
     this.root.classList.remove("coastal-root");
@@ -302,13 +307,17 @@ class CoastalRushSession implements GameSession {
     this.world.position.z = this.worldOffset;
 
     const roadX = this.roadCenter(-this.worldOffset);
-    const lateral = (this.car.position.x - roadX) + this.steer * delta * (2.5 + this.speed * 0.08);
-    this.car.position.x = THREE.MathUtils.clamp(roadX + lateral, roadX - 9, roadX + 9);
+    this.lateralOffset = THREE.MathUtils.clamp(
+      this.lateralOffset + this.steer * delta * (2.5 + this.speed * 0.08),
+      -9,
+      9,
+    );
+    this.car.position.x = roadX + this.lateralOffset;
     this.car.rotation.z = -this.steer * 0.13;
     this.car.rotation.y = -this.steer * 0.08;
     this.wheels.forEach((wheel) => { wheel.rotation.x -= travel * 0.6; });
 
-    const offRoad = Math.abs(this.car.position.x - roadX) > ROAD_WIDTH * 0.43;
+    const offRoad = Math.abs(this.lateralOffset) > ROAD_WIDTH * 0.43;
     if (offRoad) {
       this.speed = Math.max(12, this.speed - delta * 22);
       this.crashTimer = Math.min(1, this.crashTimer + delta);
