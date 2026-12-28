@@ -17,3 +17,5 @@ export type {
   SaveMigration,
   SaveStore,
 } from "./contracts/storage";
+
+export { KeyboardInputProvider } from "./services/keyboard-input-provider";
