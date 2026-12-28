@@ -21,3 +21,4 @@ export type {
 export { GameRegistry } from "./services/game-registry";
 export { LocalSaveStore } from "./services/local-save-store";
 export { KeyboardInputProvider } from "./services/keyboard-input-provider";
+export { TouchInputProvider } from "./services/touch-input-provider";
