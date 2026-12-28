@@ -1,4 +1,12 @@
 import type { GameDefinition } from "../shared/src";
-import { coastalRush } from "./coastal-rush";
+import { coastalRushManifest } from "./coastal-rush/manifest";
 
-export const gameDefinitions: readonly GameDefinition[] = [coastalRush];
+const coastalRushDefinition: GameDefinition = {
+  manifest: coastalRushManifest,
+  async createSession(root, context) {
+    const game = await import("./coastal-rush");
+    return game.coastalRush.createSession(root, context);
+  },
+};
+
+export const gameDefinitions: readonly GameDefinition[] = [coastalRushDefinition];
