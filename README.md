@@ -2,13 +2,19 @@
 
 Ce dépôt héberge plusieurs jeux mobiles indépendants partageant un socle technique commun.
 
+## Premier jeu : Coastal Rush
+
+Le premier jeu intégré est **Coastal Rush**, une course arcade 3D à la troisième personne sur une route côtière sinueuse. La première tranche comprend un décor procédural (mer, falaises et chaussée), une voiture sportive, les commandes clavier et tactiles, une pause, un indicateur de vitesse/distance et un record conservé localement.
+
+Le jeu utilise Three.js dans son propre dossier ; le moteur n'est pas chargé par le shell lorsque d'autres jeux seront ajoutés. Voir [sa fiche de conception](games/coastal-rush/README.md).
+
 ## État du socle
 
 - Shell web responsive disponible via Vite.
 - Registre central des jeux avec validation des métadonnées et refus des identifiants en doublon.
 - Contrats TypeScript pour le cycle de vie, les entrées et les sauvegardes versionnées.
 - Adaptateur de sauvegarde locale navigateur avec validation de l'enveloppe JSON.
-- Entrées normalisées clavier et tactile multi-contact.
+- Entrées normalisées clavier et tactile multi-contact, avec prise en charge AZERTY et QWERTY.
 - Catalogue central permettant d'ajouter les jeux sans modifier le shell.
 - Configuration TypeScript stricte.
 - Aucun moteur de jeu chargé globalement : chaque jeu choisit Phaser, Three.js ou une autre solution adaptée.
