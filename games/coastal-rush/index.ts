@@ -316,12 +316,12 @@ class CoastalRushSession implements GameSession {
     const delta = Math.min(this.clock.getDelta(), 0.05);
     if (!this.paused) {
       this.update(delta);
+      this.renderer.render(this.scene, this.camera);
     } else {
       const keyboard = this.keyboard.read();
       const touch = this.touch.read();
       if (keyboard.justPressed.has("pause") || touch.justPressed.has("pause")) this.resume();
     }
-    this.renderer.render(this.scene, this.camera);
   };
 
   private update(delta: number): void {
