@@ -27,6 +27,9 @@ class CoastalRushSession implements GameSession {
   private readonly clock = new THREE.Clock();
   private readonly root: HTMLElement;
   private readonly resizeObserver: ResizeObserver;
+  private readonly onVisibilityChange = (): void => {
+    if (document.visibilityState !== "visible" && !this.paused) this.pause();
+  };
   private readonly ui: { speed: HTMLElement; distance: HTMLElement; best: HTMLElement; message: HTMLElement };
   private readonly wheels: THREE.Mesh[] = [];
   private animationFrame = 0;
@@ -68,6 +71,7 @@ class CoastalRushSession implements GameSession {
     this.buildWorld();
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(root);
+    document.addEventListener("visibilitychange", this.onVisibilityChange);
     root.querySelector<HTMLButtonElement>("[data-pause]")?.addEventListener("click", this.togglePause);
     root.querySelector<HTMLButtonElement>("[data-exit]")?.addEventListener("click", this.exit);
     this.resize();
@@ -93,6 +97,7 @@ class CoastalRushSession implements GameSession {
     this.writeBest();
     cancelAnimationFrame(this.animationFrame);
     this.resizeObserver.disconnect();
+    document.removeEventListener("visibilitychange", this.onVisibilityChange);
     this.keyboard.dispose();
     this.touch.dispose();
     const geometries = new Set<THREE.BufferGeometry>();
@@ -198,7 +203,7 @@ class CoastalRushSession implements GameSession {
     shoulders.position.y = 0.03;
     this.world.add(shoulders);
 
-    for (let z = -ROAD_LENGTH * 2 + 8; z < 22; z += 8) {
+    for (let z = -ROAD_LENGTH * 2 + 10; z < 22; z += 10) {
       const center = this.roadCenter(z);
       const dash = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.035, 3.2), lineMaterial);
       dash.position.set(center, 0.095, z);
@@ -207,6 +212,7 @@ class CoastalRushSession implements GameSession {
 
     const cliffMaterial = new THREE.MeshStandardMaterial({ color: "#b28c69", roughness: 1 });
     const greenMaterial = new THREE.MeshStandardMaterial({ color: "#496f58", roughness: 1 });
+    let rockIndex = 0;
     for (let z = -ROAD_LENGTH * 2 + 5; z < 18; z += 13) {
       const center = this.roadCenter(z);
       for (const side of [-1, 1]) {
@@ -214,10 +220,11 @@ class CoastalRushSession implements GameSession {
           new THREE.DodecahedronGeometry(5 + (Math.abs(z) % 4), 1),
           side < 0 ? cliffMaterial : greenMaterial,
         );
-        rock.position.set(center + side * (13 + (Math.abs(z * 0.7) % 9)), 1.2, z);
-        rock.scale.set(1.3, 0.8 + (Math.abs(z) % 5) * 0.12, 1.8);
+        rock.position.set(center + side * (13 + (rockIndex % 5) * 1.5), 1.2, z);
+        rock.scale.set(1.3, 0.8 + (rockIndex % 4) * 0.12, 1.8);
         this.world.add(rock);
       }
+      rockIndex += 1;
     }
 
     this.buildCar();
@@ -297,7 +304,7 @@ class CoastalRushSession implements GameSession {
     const travel = this.speed * delta * 0.78;
     this.worldOffset += travel;
     this.distance += travel;
-    if (this.worldOffset >= ROAD_LENGTH) this.worldOffset -= ROAD_LENGTH;
+    this.worldOffset %= ROAD_LENGTH;
     this.world.position.z = this.worldOffset;
 
     const roadX = this.roadCenter(-this.worldOffset);
