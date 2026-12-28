@@ -39,6 +39,20 @@ Aucun résultat de compilation ou de test n'est revendiqué à ce stade.
 - démarrage, pause, reprise et destruction d'une session ;
 - absence de ressources actives après fermeture d'un jeu.
 
+### Coastal Rush — vérifications manuelles à effectuer
+
+- Le shell affiche Coastal Rush dans la bibliothèque et le bouton lance une session.
+- Le rendu WebGL affiche la chaussée, la mer, les falaises et le véhicule sans erreur console.
+- Le véhicule suit la route sans commande ; gauche/droite permettent de changer de trajectoire.
+- Les commandes clavier AZERTY (Q/D, Z/S), QWERTY (A/D, W/S) et flèches répondent.
+- Les boutons tactiles gauche/droite, accélération et frein fonctionnent simultanément sur écran tactile.
+- La sortie de chaussée ralentit le véhicule et le retour sur route retire l'avertissement.
+- Pause/reprise fonctionnent au bouton et au clavier ; Échap/P puis Échap/P reprennent la partie.
+- Le record local progresse, survit au rechargement et ne bloque pas la partie si localStorage est indisponible.
+- Le bouton retour détruit la session et ramène à la bibliothèque ; une erreur WebGL ramène également au shell.
+- En mode portrait, le message d'orientation s'affiche ; en paysage, le HUD et les commandes restent accessibles.
+- Après plusieurs entrées/sorties, aucune boucle d'animation, écouteur ou ressource WebGL ne reste active.
+
 ## Ordre de validation
 
 1. Revue statique et correction des problèmes.
