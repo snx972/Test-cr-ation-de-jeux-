@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { GameContext, GameDefinition, GameSession } from "../../shared/src";
+import { coastalRushManifest } from "./manifest";
 import { KeyboardInputProvider, TouchInputProvider } from "../../shared/src";
 
 import "./styles.css";
@@ -9,15 +10,7 @@ const ROAD_WIDTH = 13;
 const SAVE_KEY = "best-distance";
 
 export const coastalRush: GameDefinition = {
-  manifest: {
-    id: "coastal-rush",
-    title: "Coastal Rush",
-    version: "0.1.0",
-    orientation: "landscape",
-    minPlayers: 1,
-    maxPlayers: 1,
-    supportsOffline: true,
-  },
+  manifest: coastalRushManifest,
   async createSession(root: HTMLElement, context: GameContext): Promise<GameSession> {
     return new CoastalRushSession(root, context);
   },
