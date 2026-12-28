@@ -9,6 +9,7 @@
 ## Boucle de jeu
 - Accélérer et maintenir la voiture sur la chaussée.
 - Négocier les virages avec les commandes gauche/droite.
+- Éviter les véhicules de circulation ; les collisions réduisent fortement la vitesse.
 - La sortie de route ralentit le véhicule.
 - La distance parcourue établit un record local.
 
@@ -29,4 +30,4 @@
 ## État
 - Première tranche jouable : rendu 3D, conduite arcade, HUD, pause, contrôles clavier/tactiles et record local.
 - À valider : vérification TypeScript, build Vite, performances sur appareils Android et essais tactiles réels.
-- Évolutions prévues : trafic/obstacles, circuit et objectifs, effets de route, audio et personnalisation du véhicule.
+- Évolutions prévues : circuits et objectifs, effets de route, audio et personnalisation du véhicule.
