@@ -22,16 +22,22 @@ Les jeux ne doivent pas importer les modules internes d'un autre jeu. Les échan
 | Serveur / bundler | Vite 6.x | Shell web |
 | Vérification des types | TypeScript 5.x | Sans émission |
 | 2D | Phaser | À ajouter seulement dans le jeu concerné |
-| 3D | Three.js | À ajouter seulement dans le jeu concerné |
-| Mobile natif | Capacitor | Après cadrage du premier jeu |
+| 3D | Three.js 0.180.x | Coastal Rush uniquement pour le moment |
+| Mobile natif | Capacitor | Après validation du premier jeu |
 
-Les plages de versions installables sont déclarées dans `package.json`. Le lockfile sera créé lors d'une installation contrôlée. Ne pas ajouter les moteurs 2D/3D au shell par défaut.
+Three.js est une dépendance d'exécution du dépôt, mais son import reste confiné à `games/coastal-rush/`. Aucun moteur n'est importé par le shell ou les services partagés.
+
+## Coastal Rush
+
+Le premier jeu est un prototype de conduite arcade 3D en vue arrière. Le décor côtier et la voiture sont générés procéduralement, sans ressources distantes. Le jeu prend en charge les commandes AZERTY/QWERTY, les commandes tactiles multi-contact, la pause et le record local. Il est conçu pour le paysage et reste jouable hors ligne après chargement des dépendances de l'application.
+
+Voir `games/coastal-rush/README.md` pour la fiche détaillée et les limites de cette première tranche.
 
 ## Services implémentés
 
 - `GameRegistry` : contrôle l'identifiant, les métadonnées, l'orientation, les joueurs, le point d'entrée et les doublons.
 - `LocalSaveStore` : stockage local navigateur avec clés isolées par jeu/emplacement et validation du schéma, du timestamp et du payload.
-- `KeyboardInputProvider` : actions normalisées, transitions d'appui/relâchement, gestion du focus et libération des écouteurs.
+- `KeyboardInputProvider` : actions normalisées, transitions d'appui/relâchement, gestion du focus et libération des écouteurs ; AZERTY et QWERTY.
 - `TouchInputProvider` : commandes tactiles multi-contact, annulation de pointeur et libération de capture.
 - Contrats de cycle de vie, contexte de plateforme, entrées normalisées et migrations.
 - Shell responsive qui affiche les jeux enregistrés dans `games/catalog.ts`.
@@ -42,7 +48,8 @@ Voir `docs/SHARED_SERVICES.md` pour les règles d'utilisation des services.
 
 - Aucun secret, jeton ou identifiant privé dans le client.
 - Aucune synchronisation distante, télémétrie ou collecte de données implicite.
-- Le stockage local peut être indisponible, saturé ou corrompu : chaque appel doit pouvoir échouer et une sauvegarde invalide ne doit pas être écrasée silencieusement.
+- Le record Coastal Rush est stocké localement ; l'indisponibilité du stockage ne bloque pas la partie.
+- Le stockage local partagé peut être indisponible, saturé ou corrompu : chaque appel doit pouvoir échouer et une sauvegarde invalide ne doit pas être écrasée silencieusement.
 - Les métadonnées injectées dans le DOM doivent être échappées ; les textes d'erreur passent par `textContent`.
 - Les permissions natives seront demandées au cas par cas et documentées.
 - Aucun service cloud payant sans accord explicite.
