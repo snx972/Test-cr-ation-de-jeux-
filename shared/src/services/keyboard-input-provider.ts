@@ -3,10 +3,12 @@ import type { GameAction, InputProvider, InputSnapshot } from "../contracts/inpu
 const DEFAULT_KEYS: Readonly<Record<string, GameAction>> = {
   ArrowLeft: "move-left",
   KeyA: "move-left",
+  KeyQ: "move-left",
   ArrowRight: "move-right",
   KeyD: "move-right",
   ArrowUp: "move-up",
   KeyW: "move-up",
+  KeyZ: "move-up",
   ArrowDown: "move-down",
   KeyS: "move-down",
   Space: "primary",
