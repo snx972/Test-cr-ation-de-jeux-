@@ -28,6 +28,6 @@
 - Aucun asset externe requis : décor et véhicule sont générés en géométrie procédurale.
 
 ## État
-- Première tranche jouable : rendu 3D, conduite arcade, HUD, pause, contrôles clavier/tactiles et record local.
+- Première tranche jouable : rendu 3D, conduite arcade, six véhicules de circulation, collisions avec pénalité de vitesse, HUD, pause automatique en arrière-plan, contrôles clavier/tactiles et record local.
 - À valider : vérification TypeScript, build Vite, performances sur appareils Android et essais tactiles réels.
 - Évolutions prévues : circuits et objectifs, effets de route, audio et personnalisation du véhicule.
