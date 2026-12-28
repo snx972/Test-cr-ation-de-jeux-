@@ -2,6 +2,8 @@ import * as THREE from "three";
 import type { GameContext, GameDefinition, GameSession } from "../../shared/src";
 import { KeyboardInputProvider, TouchInputProvider } from "../../shared/src";
 
+import "./styles.css";
+
 const ROAD_LENGTH = 260;
 const ROAD_WIDTH = 13;
 const SAVE_KEY = "best-distance";
@@ -23,16 +25,15 @@ export const coastalRush: GameDefinition = {
 
 class CoastalRushSession implements GameSession {
   private readonly scene = new THREE.Scene();
-  private readonly camera = new THREE.PerspectiveCamera( sixty(), 16 / 9, 0.1, 900);
+  private readonly camera = new THREE.PerspectiveCamera(60, 16 / 9, 0.1, 900);
   private readonly renderer: THREE.WebGLRenderer;
   private readonly world = new THREE.Group();
   private readonly car = new THREE.Group();
-  private readonly keyboard = new KeyboardInputProvider();
+  private readonly keyboard: KeyboardInputProvider;
   private readonly touch: TouchInputProvider;
   private readonly clock = new THREE.Clock();
   private readonly root: HTMLElement;
-  private readonly context: GameContext;
-  private readonly resizeObserver: ResizeObserver;
+    private readonly resizeObserver: ResizeObserver;
   private readonly ui: { speed: HTMLElement; distance: HTMLElement; best: HTMLElement; message: HTMLElement };
   private readonly wheels: THREE.Mesh[] = [];
   private animationFrame = 0;
@@ -47,14 +48,14 @@ class CoastalRushSession implements GameSession {
 
   constructor(root: HTMLElement, context: GameContext) {
     this.root = root;
-    this.context = context;
-    root.innerHTML = this.markup();
+        root.innerHTML = this.markup();
     root.classList.add("coastal-root");
     const canvasHost = root.querySelector<HTMLElement>(".cr-canvas");
     if (!canvasHost) throw new Error("Zone de rendu Coastal Rush introuvable.");
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, context.reducedMotion ? 1 : 1.75));
+    this.keyboard = new KeyboardInputProvider();
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.12;
@@ -164,9 +165,9 @@ class CoastalRushSession implements GameSession {
     const shoulderVertices: number[] = [];
     const roadIndices: number[] = [];
     const shoulderIndices: number[] = [];
-    const steps = 260;
+    const steps = 520;
     for (let i = 0; i <= steps; i++) {
-      const z = 22 - (ROAD_LENGTH * i / steps);
+      const z = 22 - (ROAD_LENGTH * 2 * i / steps);
       const center = this.roadCenter(z);
       const nextZ = z - 0.1;
       const tangent = this.roadCenter(nextZ) - center;
@@ -198,7 +199,7 @@ class CoastalRushSession implements GameSession {
     shoulders.position.y = 0.03;
     this.world.add(shoulders);
 
-    for (let z = -ROAD_LENGTH + 8; z < 22; z += 8) {
+    for (let z = -ROAD_LENGTH * 2 + 8; z < 22; z += 8) {
       const center = this.roadCenter(z);
       const dash = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.035, 3.2), lineMaterial);
       dash.position.set(center, 0.095, z);
@@ -207,7 +208,7 @@ class CoastalRushSession implements GameSession {
 
     const cliffMaterial = new THREE.MeshStandardMaterial({ color: "#b28c69", roughness: 1 });
     const greenMaterial = new THREE.MeshStandardMaterial({ color: "#496f58", roughness: 1 });
-    for (let z = -ROAD_LENGTH + 5; z < 18; z += 13) {
+    for (let z = -ROAD_LENGTH * 2 + 5; z < 18; z += 13) {
       const center = this.roadCenter(z);
       for (const side of [-1, 1]) {
         const rock = new THREE.Mesh(
@@ -261,7 +262,7 @@ class CoastalRushSession implements GameSession {
   }
 
   private roadCenter(z: number): number {
-    return Math.sin((z + 30) * 0.014) * 12 + Math.sin(z * 0.034) * 3.2;
+    return Math.sin(((z + 30) / ROAD_LENGTH) * Math.PI * 2) * 12 + Math.sin((z / ROAD_LENGTH) * Math.PI * 4) * 3.2;
   }
 
   private animate = (): void => {
@@ -362,6 +363,3 @@ class CoastalRushSession implements GameSession {
   }
 }
 
-function sixty(): number {
-  return 60;
-}
