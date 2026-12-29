@@ -6,6 +6,7 @@ import "./styles.css";
 
 const app = document.querySelector<HTMLDivElement>("#app");
 if (!app) throw new Error("Point de montage #app introuvable.");
+const appRoot: HTMLDivElement = app;
 
 const registry = new GameRegistry();
 for (const definition of gameDefinitions) registry.register(definition);
@@ -26,7 +27,7 @@ window.addEventListener("game-exit", () => {
 
 function render(): void {
   const games = registry.list();
-  app.innerHTML = `
+  appRoot.innerHTML = `
     <main class="studio">
       <header class="topbar">
         <span class="brand-mark" aria-hidden="true">✦</span>
@@ -52,16 +53,16 @@ function render(): void {
       <footer>Hors ligne par conception · Sauvegardes locales sur cet appareil</footer>
     </main>`;
 
-  app.querySelectorAll<HTMLButtonElement>("[data-game]").forEach((button) => {
+  appRoot.querySelectorAll<HTMLButtonElement>("[data-game]").forEach((button) => {
     button.addEventListener("click", () => {
       const game = registry.get(button.dataset.game ?? "");
       if (!game) return;
       button.disabled = true;
-      void game.createSession(app, context).then((session) => {
+      void game.createSession(appRoot, context).then((session) => {
         activeSession = session;
       }).catch((error: unknown) => {
         console.error("Impossible de démarrer le jeu.", error);
-        app.classList.remove("coastal-root");
+        appRoot.classList.remove("coastal-root");
         render();
         renderError("Ce jeu n'a pas pu démarrer. Vérifie que ton appareil prend en charge WebGL.");
       });
@@ -74,7 +75,7 @@ function renderError(message: string): void {
   notice.className = "error-notice";
   notice.setAttribute("role", "alert");
   notice.textContent = message;
-  app?.append(notice);
+  appRoot.append(notice);
 }
 
 function escapeHtml(value: string): string {
