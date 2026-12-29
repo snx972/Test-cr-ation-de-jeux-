@@ -33,6 +33,10 @@ class CoastalRushSession implements GameSession {
   private readonly ui: { speed: HTMLElement; distance: HTMLElement; best: HTMLElement; message: HTMLElement };
   private readonly wheels: THREE.Mesh[] = [];
   private readonly traffic: Array<{ group: THREE.Group; hit: boolean }> = [];
+  private readonly particles: THREE.Mesh[] = [];
+  private readonly environmentTarget: THREE.WebGLRenderTarget;
+  private readonly contactShadow: THREE.Mesh;
+  private readonly headlightBeams: THREE.Mesh[] = [];
   private animationFrame = 0;
   private disposed = false;
   private paused = false;
@@ -57,7 +61,10 @@ class CoastalRushSession implements GameSession {
     this.keyboard = new KeyboardInputProvider();
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.12;
+    this.renderer.toneMappingExposure = 1.18;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.environmentTarget = this.createEnvironment();
     canvasHost.append(this.renderer.domElement);
 
     this.ui = {
@@ -70,6 +77,13 @@ class CoastalRushSession implements GameSession {
     this.bestDistance = this.readBest();
     this.ui.best.textContent = Math.floor(this.bestDistance).toString();
 
+    this.contactShadow = new THREE.Mesh(
+      new THREE.CircleGeometry(2.2, 32),
+      new THREE.MeshBasicMaterial({ color: "#071018", transparent: true, opacity: 0.34, depthWrite: false }),
+    );
+    this.contactShadow.rotation.x = -Math.PI / 2;
+    this.contactShadow.position.y = 0.055;
+    this.scene.add(this.contactShadow);
     this.buildWorld();
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(root);
@@ -114,6 +128,7 @@ class CoastalRushSession implements GameSession {
     geometries.forEach((geometry) => geometry.dispose());
     materials.forEach((material) => material.dispose());
     this.renderer.dispose();
+    this.environmentTarget.dispose();
     this.renderer.domElement.remove();
     this.root.classList.remove("coastal-root");
   }
@@ -143,28 +158,38 @@ class CoastalRushSession implements GameSession {
             <button data-game-action="primary" aria-label="Accélérer">ACCÉLÉRER</button>
           </div>
         </div>
-        <div class="cr-hint">ZQSD / WASD ou flèches · Espace pour accélérer · Échap pour pause</div>
+        <div class="cr-hint">Maintiens ESPACE / ACCÉLÉRER · ZQSD / WASD · Échap pour pause</div>
       </main>`;
   }
 
   private buildWorld(): void {
-    this.scene.background = new THREE.Color("#91c9df");
-    this.scene.fog = new THREE.Fog("#b8d7d9", 85, 360);
-    this.scene.add(new THREE.HemisphereLight("#e6f7ff", "#6a806c", 2.0));
-    const sun = new THREE.DirectionalLight("#fff1d2", 3.2);
-    sun.position.set(-35, 65, -45);
+    this.scene.background = new THREE.Color("#d58b65");
+    this.scene.environment = this.environmentTarget.texture;
+    this.scene.environmentIntensity = 0.82;
+    this.scene.fog = new THREE.FogExp2("#c58f79", 0.0026);
+    this.scene.add(new THREE.HemisphereLight("#f4c9a0", "#263a42", 1.35));
+    const sun = new THREE.DirectionalLight("#ffd0a0", 3.4);
+    sun.position.set(-42, 18, -55);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
+    sun.shadow.camera.left = -55;
+    sun.shadow.camera.right = 55;
+    sun.shadow.camera.top = 55;
+    sun.shadow.camera.bottom = -55;
+    sun.shadow.bias = -0.00025;
+    sun.shadow.radius = 5;
     this.scene.add(sun);
     this.scene.add(this.world);
 
     const sea = new THREE.Mesh(
       new THREE.PlaneGeometry(900, 900),
-      new THREE.MeshStandardMaterial({ color: "#287d91", roughness: 0.42, metalness: 0.08 }),
+      new THREE.MeshStandardMaterial({ color: "#287d91", roughness: 0.2, metalness: 0.28, envMapIntensity: 1.4, bumpMap: this.createHeightTexture("#287d91", 96), bumpScale: 0.11 }),
     );
     sea.rotation.x = -Math.PI / 2;
     sea.position.set(0, -1.5, -120);
     this.scene.add(sea);
 
-    const roadMaterial = new THREE.MeshStandardMaterial({ color: "#303a42", roughness: 0.94 });
+    const roadMaterial = new THREE.MeshStandardMaterial({ color: "#303a42", roughness: 0.98, metalness: 0.02, normalMap: this.createNormalTexture("#808080", 128), normalScale: new THREE.Vector2(0.75, 0.75) });
     const shoulderMaterial = new THREE.MeshStandardMaterial({ color: "#d9d2bd", roughness: 1 });
     const lineMaterial = new THREE.MeshStandardMaterial({ color: "#f6e8b6", roughness: 0.8 });
     const roadVertices: number[] = [];
@@ -212,8 +237,8 @@ class CoastalRushSession implements GameSession {
       this.world.add(dash);
     }
 
-    const cliffMaterial = new THREE.MeshStandardMaterial({ color: "#b28c69", roughness: 1 });
-    const greenMaterial = new THREE.MeshStandardMaterial({ color: "#496f58", roughness: 1 });
+    const cliffMaterial = new THREE.MeshStandardMaterial({ color: "#b28c69", roughness: 0.96, normalMap: this.createNormalTexture("#a18b77", 96), normalScale: new THREE.Vector2(1.5, 1.5) });
+    const greenMaterial = new THREE.MeshStandardMaterial({ color: "#496f58", roughness: 0.9, normalMap: this.createNormalTexture("#8d9c88", 96), normalScale: new THREE.Vector2(0.9, 0.9) });
     let rockIndex = 0;
     for (let z = -ROAD_LENGTH * 2 + 5; z < 18; z += 13) {
       const center = this.roadCenter(z);
@@ -229,7 +254,14 @@ class CoastalRushSession implements GameSession {
       rockIndex += 1;
     }
 
+    this.buildTrees();
     this.buildTraffic();
+    for (let i = 0; i < 24; i += 1) {
+      const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.045 + Math.random() * 0.06, 6, 5), new THREE.MeshBasicMaterial({ color: i % 2 ? "#c7a46d" : "#b9a76b", transparent: true, opacity: 0.2, depthWrite: false }));
+      leaf.position.set((Math.random() - 0.5) * 3, 0.12, -2 + Math.random());
+      this.scene.add(leaf);
+      this.particles.push(leaf);
+    }
     this.buildCar();
     this.scene.add(this.car);
     this.car.position.set(this.roadCenter(0), 0, 0);
@@ -238,8 +270,8 @@ class CoastalRushSession implements GameSession {
   }
 
   private buildTraffic(): void {
-    const bodyGeometry = new THREE.BoxGeometry(1.9, 0.58, 3.6);
-    const cabinGeometry = new THREE.BoxGeometry(1.45, 0.66, 1.65);
+    const bodyGeometry = new THREE.BoxGeometry(1.92, 0.62, 3.72);
+    const cabinGeometry = new THREE.BoxGeometry(1.48, 0.68, 1.72);
     const bodyMaterials = [
       new THREE.MeshPhysicalMaterial({ color: "#e7b64f", metalness: 0.35, roughness: 0.34, clearcoat: 0.7 }),
       new THREE.MeshPhysicalMaterial({ color: "#4b8da4", metalness: 0.42, roughness: 0.3, clearcoat: 0.7 }),
@@ -255,10 +287,28 @@ class CoastalRushSession implements GameSession {
       const group = new THREE.Group();
       const body = new THREE.Mesh(bodyGeometry, bodyMaterials[i % bodyMaterials.length]);
       body.position.y = 0.72;
+      body.castShadow = true;
       group.add(body);
       const cabin = new THREE.Mesh(cabinGeometry, cabinMaterial);
-      cabin.position.set(0, 1.31, -0.12);
+      cabin.position.set(0, 1.34, -0.12);
+      cabin.castShadow = true;
       group.add(cabin);
+      const bumperMaterial = new THREE.MeshStandardMaterial({ color: "#20272b", roughness: 0.72 });
+      const grille = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.18, 0.06), bumperMaterial);
+      grille.position.set(0, 0.68, -1.9);
+      group.add(grille);
+      const lampMaterial = new THREE.MeshStandardMaterial({ color: "#fff1c8", emissive: "#ffc46b", emissiveIntensity: 1.1 });
+      for (const x of [-0.67, 0.67]) {
+        const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.12, 0.07), lampMaterial);
+        lamp.position.set(x, 0.88, -1.89);
+        group.add(lamp);
+      }
+      const tailMaterial = new THREE.MeshStandardMaterial({ color: "#a52b25", emissive: "#8f1b18", emissiveIntensity: 0.8 });
+      for (const x of [-0.68, 0.68]) {
+        const tail = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.13, 0.06), tailMaterial);
+        tail.position.set(x, 0.88, 1.89);
+        group.add(tail);
+      }
       for (const x of [-0.98, 0.98]) {
         for (const wheelZ of [-1.12, 1.12]) {
           const wheel = new THREE.Mesh(wheelGeometry, wheelMaterial);
@@ -274,14 +324,16 @@ class CoastalRushSession implements GameSession {
   }
 
   private buildCar(): void {
-    const paint = new THREE.MeshPhysicalMaterial({ color: "#f05b3f", metalness: 0.55, roughness: 0.28, clearcoat: 0.9 });
-    const glass = new THREE.MeshPhysicalMaterial({ color: "#183548", metalness: 0.25, roughness: 0.16, clearcoat: 1 });
-    const rubber = new THREE.MeshStandardMaterial({ color: "#111418", roughness: 0.9 });
+    const paint = new THREE.MeshPhysicalMaterial({ color: "#f05b3f", metalness: 0.32, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.12, envMapIntensity: 1.45 });
+    const glass = new THREE.MeshPhysicalMaterial({ color: "#183548", metalness: 0.12, roughness: 0.09, clearcoat: 1, envMapIntensity: 1.7 });
+    const rubber = new THREE.MeshStandardMaterial({ color: "#111418", roughness: 0.98, metalness: 0 });
     const body = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.62, 4.1), paint);
     body.position.y = 0.8;
+    body.castShadow = true;
     this.car.add(body);
     const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.72, 1.8), glass);
     cabin.position.set(0, 1.42, -0.25);
+    cabin.castShadow = true;
     this.car.add(cabin);
     const hood = new THREE.Mesh(new THREE.BoxGeometry(1.95, 0.2, 1.2), paint);
     hood.position.set(0, 1.08, -1.35);
@@ -289,20 +341,143 @@ class CoastalRushSession implements GameSession {
     const bumper = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.22, 0.22), rubber);
     bumper.position.set(0, 0.58, -2.02);
     this.car.add(bumper);
+    const grille = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.2, 0.07), new THREE.MeshStandardMaterial({ color: "#151a1e", roughness: 0.75 }));
+    grille.position.set(0, 0.7, -2.08);
+    this.car.add(grille);
     for (const x of [-1.12, 1.12]) {
       for (const z of [-1.35, 1.35]) {
         const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.43, 0.43, 0.28, 20), rubber);
         wheel.rotation.z = Math.PI / 2;
         wheel.position.set(x, 0.52, z);
+        wheel.castShadow = true;
         this.car.add(wheel);
         this.wheels.push(wheel);
       }
     }
-    const lightMaterial = new THREE.MeshStandardMaterial({ color: "#fff2c6", emissive: "#ffbf64", emissiveIntensity: 1.8 });
+    const lightMaterial = new THREE.MeshStandardMaterial({ color: "#fff2c6", emissive: "#ffbf64", emissiveIntensity: 2.8 });
     for (const x of [-0.72, 0.72]) {
       const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.16, 0.06), lightMaterial);
       lamp.position.set(x, 0.92, -2.08);
       this.car.add(lamp);
+      const beam = new THREE.Mesh(
+        new THREE.ConeGeometry(1.35, 13, 24, 1, true),
+        new THREE.MeshBasicMaterial({ color: "#ffdca1", transparent: true, opacity: 0.055, depthWrite: false, side: THREE.DoubleSide }),
+      );
+      beam.rotation.x = -Math.PI / 2;
+      beam.position.set(x, 0.68, -8.5);
+      this.car.add(beam);
+      this.headlightBeams.push(beam);
+    }
+  }
+
+  private buildTrees(): void {
+    const bark = new THREE.MeshStandardMaterial({ color: "#5b4030", roughness: 1, normalMap: this.createNormalTexture("#87796b", 64), normalScale: new THREE.Vector2(0.8, 1.4) });
+    const foliage = new THREE.MeshPhysicalMaterial({ color: "#355f48", roughness: 0.88, metalness: 0, transmission: 0.04, thickness: 0.35, envMapIntensity: 0.8 });
+    const trunkGeometry = new THREE.CylinderGeometry(0.22, 0.34, 3.8, 8);
+    const crownGeometry = new THREE.ConeGeometry(2.2, 5.2, 9);
+    for (let z = -ROAD_LENGTH * 2 + 8; z < 20; z += 24) {
+      const center = this.roadCenter(z);
+      for (const side of [-1, 1]) {
+        const tree = new THREE.Group();
+        const trunk = new THREE.Mesh(trunkGeometry, bark);
+        trunk.position.y = 1.9;
+        trunk.castShadow = true;
+        tree.add(trunk);
+        const crown = new THREE.Mesh(crownGeometry, foliage);
+        crown.position.y = 5.5;
+        crown.castShadow = true;
+        tree.add(crown);
+        tree.position.set(center + side * (19 + (Math.abs(z) % 3) * 2), 0, z);
+        this.world.add(tree);
+      }
+    }
+  }
+
+  private createHeightTexture(color: string, size: number): THREE.CanvasTexture {
+    const canvas = document.createElement("canvas");
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Canvas 2D indisponible pour les textures.");
+    ctx.fillStyle = color;
+    ctx.fillRect(0, 0, size, size);
+    for (let i = 0; i < size * 2; i += 1) {
+      const x = Math.random() * size;
+      const y = Math.random() * size;
+      ctx.fillStyle = `rgba(225,245,255,${Math.random() * 0.12})`;
+      ctx.fillRect(x, y, 1 + Math.random() * 3, 1 + Math.random() * 2);
+    }
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+    texture.repeat.set(18, 18);
+    return texture;
+  }
+
+  private createNormalTexture(_color: string, size: number): THREE.CanvasTexture {
+    const canvas = document.createElement("canvas");
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Canvas 2D indisponible pour les normales.");
+    const image = ctx.createImageData(size, size);
+    for (let y = 0; y < size; y += 1) {
+      for (let x = 0; x < size; x += 1) {
+        const i = (y * size + x) * 4;
+        const wave = Math.sin(x * 0.47) * Math.cos(y * 0.39) * 0.18 + Math.sin((x + y) * 1.31) * 0.08;
+        image.data[i] = 128 + wave * 255;
+        image.data[i + 1] = 128 - wave * 180;
+        image.data[i + 2] = 250;
+        image.data[i + 3] = 255;
+      }
+    }
+    ctx.putImageData(image, 0, 0);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+    texture.repeat.set(22, 22);
+    texture.colorSpace = THREE.NoColorSpace;
+    return texture;
+  }
+
+  private createEnvironment(): THREE.WebGLRenderTarget {
+    const canvas = document.createElement("canvas");
+    canvas.width = 512;
+    canvas.height = 256;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Canvas 2D indisponible pour le ciel HDRI procédural.");
+    const gradient = ctx.createLinearGradient(0, 0, 0, 256);
+    gradient.addColorStop(0, "#344c70");
+    gradient.addColorStop(0.48, "#d28b72");
+    gradient.addColorStop(0.72, "#f5b477");
+    gradient.addColorStop(1, "#596b68");
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, 512, 256);
+    const sunGlow = ctx.createRadialGradient(350, 166, 2, 350, 166, 74);
+    sunGlow.addColorStop(0, "rgba(255,235,185,1)");
+    sunGlow.addColorStop(0.18, "rgba(255,191,133,.62)");
+    sunGlow.addColorStop(1, "rgba(255,165,110,0)");
+    ctx.fillStyle = sunGlow;
+    ctx.fillRect(270, 86, 160, 160);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.mapping = THREE.EquirectangularReflectionMapping;
+    texture.colorSpace = THREE.SRGBColorSpace;
+    const generator = new THREE.PMREMGenerator(this.renderer);
+    const target = generator.fromEquirectangular(texture);
+    texture.dispose();
+    generator.dispose();
+    return target;
+  }
+
+  private updateParticles(delta: number, accelerating: boolean): void {
+    const intensity = accelerating ? 1 : 0.18;
+    for (const particle of this.particles) {
+      particle.position.z += delta * (8 + this.speed * 0.2);
+      particle.position.y += delta * (0.25 + intensity);
+      const material = particle.material as THREE.MeshBasicMaterial;
+      material.opacity = Math.max(0, material.opacity - delta * 0.22);
+      if (particle.position.z > 3 || material.opacity <= 0) {
+        particle.position.set(this.car.position.x + (Math.random() - 0.5) * 3.2, 0.12, -1.8 + Math.random() * 0.7);
+        material.opacity = 0.12 + intensity * 0.24;
+      }
     }
   }
 
@@ -334,8 +509,9 @@ class CoastalRushSession implements GameSession {
 
     const accelerating = pressed.has("primary");
     const braking = pressed.has("secondary") || pressed.has("move-down");
-    const targetSpeed = accelerating ? 54 : 31;
-    this.speed += ((braking ? 8 : targetSpeed) - this.speed) * Math.min(1, delta * (braking ? 4.5 : 1.15));
+    const targetSpeed = accelerating ? 58 : 0;
+    const response = braking ? 4.8 : accelerating ? 1.45 : 0.48;
+    this.speed += ((braking ? 0 : targetSpeed) - this.speed) * Math.min(1, delta * response);
     this.speed = THREE.MathUtils.clamp(this.speed, 0, 68);
 
     const steering = (pressed.has("move-right") ? 1 : 0) - (pressed.has("move-left") ? 1 : 0);
@@ -389,6 +565,9 @@ class CoastalRushSession implements GameSession {
     this.camera.position.x += (cameraTargetX - this.camera.position.x) * Math.min(1, delta * 2.2);
     this.camera.lookAt(this.car.position.x * 0.55, 1.0, -17);
     this.car.position.y = Math.sin(this.distance * 0.08) * 0.025;
+    this.contactShadow.position.x = this.car.position.x;
+    this.contactShadow.material.opacity = 0.2 + this.speed / 250;
+    this.updateParticles(delta, accelerating);
 
     this.ui.speed.textContent = Math.round(this.speed).toString();
     this.ui.distance.textContent = Math.floor(this.distance).toString();
