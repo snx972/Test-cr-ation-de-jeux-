@@ -36,7 +36,6 @@ class CoastalRushSession implements GameSession {
   private readonly particles: THREE.Mesh[] = [];
   private readonly environmentTarget: THREE.WebGLRenderTarget;
   private readonly contactShadow: THREE.Mesh;
-  private readonly headlightBeams: THREE.Mesh[] = [];
   private animationFrame = 0;
   private disposed = false;
   private paused = false;
@@ -366,7 +365,6 @@ class CoastalRushSession implements GameSession {
       beam.rotation.x = -Math.PI / 2;
       beam.position.set(x, 0.68, -8.5);
       this.car.add(beam);
-      this.headlightBeams.push(beam);
     }
   }
 
@@ -566,7 +564,7 @@ class CoastalRushSession implements GameSession {
     this.camera.lookAt(this.car.position.x * 0.55, 1.0, -17);
     this.car.position.y = Math.sin(this.distance * 0.08) * 0.025;
     this.contactShadow.position.x = this.car.position.x;
-    this.contactShadow.material.opacity = 0.2 + this.speed / 250;
+    (this.contactShadow.material as THREE.MeshBasicMaterial).opacity = 0.2 + this.speed / 250;
     this.updateParticles(delta, accelerating);
 
     this.ui.speed.textContent = Math.round(this.speed).toString();
