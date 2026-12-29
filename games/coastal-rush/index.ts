@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import type { GameContext, GameDefinition, GameSession } from "../../shared/src";
 import { coastalRushManifest } from "./manifest";
 import { KeyboardInputProvider, TouchInputProvider } from "../../shared/src";
@@ -269,8 +270,8 @@ class CoastalRushSession implements GameSession {
   }
 
   private buildTraffic(): void {
-    const bodyGeometry = new THREE.BoxGeometry(1.92, 0.62, 3.72);
-    const cabinGeometry = new THREE.BoxGeometry(1.48, 0.68, 1.72);
+    const bodyGeometry = new RoundedBoxGeometry(1.92, 0.62, 3.72, 4, 0.16);
+    const cabinGeometry = new RoundedBoxGeometry(1.48, 0.68, 1.72, 4, 0.14);
     const bodyMaterials = [
       new THREE.MeshPhysicalMaterial({ color: "#e7b64f", metalness: 0.35, roughness: 0.34, clearcoat: 0.7 }),
       new THREE.MeshPhysicalMaterial({ color: "#4b8da4", metalness: 0.42, roughness: 0.3, clearcoat: 0.7 }),
@@ -326,11 +327,11 @@ class CoastalRushSession implements GameSession {
     const paint = new THREE.MeshPhysicalMaterial({ color: "#f05b3f", metalness: 0.32, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.12, envMapIntensity: 1.45 });
     const glass = new THREE.MeshPhysicalMaterial({ color: "#183548", metalness: 0.12, roughness: 0.09, clearcoat: 1, envMapIntensity: 1.7 });
     const rubber = new THREE.MeshStandardMaterial({ color: "#111418", roughness: 0.98, metalness: 0 });
-    const body = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.62, 4.1), paint);
+    const body = new THREE.Mesh(new RoundedBoxGeometry(2.15, 0.62, 4.1, 5, 0.18), paint);
     body.position.y = 0.8;
     body.castShadow = true;
     this.car.add(body);
-    const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.72, 1.8), glass);
+    const cabin = new THREE.Mesh(new RoundedBoxGeometry(1.55, 0.72, 1.8, 5, 0.16), glass);
     cabin.position.set(0, 1.42, -0.25);
     cabin.castShadow = true;
     this.car.add(cabin);
@@ -545,7 +546,7 @@ class CoastalRushSession implements GameSession {
     const offRoad = Math.abs(this.lateralOffset) > ROAD_WIDTH * 0.43;
     this.impactTimer = Math.max(0, this.impactTimer - delta);
     if (offRoad) {
-      this.speed = Math.max(12, this.speed - delta * 22);
+      this.speed = Math.max(0, this.speed - delta * 22);
       this.crashTimer = Math.min(1, this.crashTimer + delta);
       this.ui.message.textContent = "RALENTISSEMENT — RESTE SUR LA ROUTE";
       this.ui.message.classList.add("is-visible");
